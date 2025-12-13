@@ -1,11 +1,11 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "./ui/button";
-import { Textarea } from "./ui/textarea";
+import { Button } from "./ui/button"; // Ensure this path matches your project structure
+import { Textarea } from "./ui/textarea"; // Ensure this path matches your project structure
 import { Send, Mic, Paperclip, Sparkles, Zap, Star, MessageCircle, Brain, Wand2 } from "lucide-react";
 
-// NOTE: No changes were made to the FloatingParticles component.
+// --- Floating Particles Component ---
 const NUM_PARTICLES = 15;
 function generateParticles() {
   return Array.from({ length: NUM_PARTICLES }, () => ({
@@ -50,6 +50,7 @@ const FloatingParticles = () => {
   );
 };
 
+// --- Main Chatbot Component ---
 const GAssistChatbot = () => {
   const [placeholderText, setPlaceholderText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -114,15 +115,18 @@ const GAssistChatbot = () => {
       setIsTyping(false);
     }
   }, [isLoading]);
-const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
+
+  // --- UPDATED SUBMIT HANDLER ---
+  const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     if (!userInput.trim()) return;
 
-    // Get the API key from environment variables
+    // 1. Get API Key
     const apiKey = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
 
+    // 2. Check if key exists
     if (!apiKey) {
-      const errorMsg = "API Key is missing. Please check Vercel Environment Variables.";
+      const errorMsg = "API Key is missing. Please check Vercel Environment Variables (NEXT_PUBLIC_OPENROUTER_API_KEY).";
       console.error(errorMsg);
       setMessages(prev => [...prev, {
         id: Date.now().toString(),
@@ -154,7 +158,7 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          // CHANGED MODEL HERE: simpler and more stable free model
+          // Using a more stable free model
           "model": "meta-llama/llama-3.2-3b-instruct:free",
           "messages": [
             ...messages.filter(m => m.role !== 'system').map(m => ({
@@ -172,8 +176,9 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
       if (!response.ok) {
         const errorData = await response.text();
         console.error(`API Error ${response.status}:`, errorData);
-        // Throw specific error if 401 (Auth) or 500 (Server)
-        if (response.status === 401) throw new Error("Authentication failed. Invalid API Key.");
+        if (response.status === 401) {
+           throw new Error("Authentication failed. Check your API Key.");
+        }
         throw new Error(`API request failed with status ${response.status}`);
       }
 
@@ -193,36 +198,6 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
         id: (Date.now() + 2).toString(),
         role: "assistant",
         content: `Error: ${error.message || "Something went wrong."}`,
-        timestamp: new Date()
-      };
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        console.error(`API Error ${response.status}:`, errorData);
-        throw new Error(`API request failed with status ${response.status}: ${errorData}`);
-      }
-
-      const data = await response.json();
-
-      const aiResponse = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: data.choices?.[0]?.message?.content || "I'm sorry, I couldn't generate a response. Please try again.",
-        timestamp: new Date()
-      };
-
-      setMessages(prev => [...prev, aiResponse]);
-    } catch (error) {
-      console.error("Error:", error);
-      const errorMessage = {
-        id: (Date.now() + 2).toString(),
-        role: "assistant",
-        content: "Sorry, I encountered an error. Please make sure your API key is configured correctly and try again.",
         timestamp: new Date()
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -272,7 +247,7 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
             </motion.h1>
             
             <motion.p className="text-xs text-blue-100 font-light">
-              Powered by Google Gemini 2.0 Flash
+              Powered by Llama 3.2
             </motion.p>
           </div>
         </div>
@@ -289,7 +264,7 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
               
               <h3 className="text-xl font-bold text-white mb-2">Welcome to G-Assist</h3>
               <p className="text-blue-200 max-w-md text-sm">
-                Start a conversation with Google Gemini AI.
+                Start a conversation with AI.
               </p>
               
               <div className="grid grid-cols-2 gap-2 mt-6 w-full max-w-sm">
@@ -354,7 +329,7 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
                         <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce delay-100"></div>
                         <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce delay-200"></div>
                       </div>
-                      <span className="text-cyan-300 text-xs">G-Assist is thinking...</span>
+                      <span className="text-cyan-300 text-xs">AI is thinking...</span>
                     </div>
                   </div>
                 </motion.div>
@@ -367,9 +342,9 @@ const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.Keyboa
         <div className="p-3 bg-black/10 border-t border-white/10">
           <div className="grid grid-cols-3 gap-2 mb-3">
             {[
-              { icon: <Zap className="h-4 w-4 text-yellow-400" />, title: "Google Gemini" },
+              { icon: <Zap className="h-4 w-4 text-yellow-400" />, title: "Smart AI" },
               { icon: <Sparkles className="h-4 w-4 text-cyan-400" />, title: "Free to Use" },
-              { icon: <Star className="h-4 w-4 text-green-400" fill="currentColor" />, title: "Lightning Fast" }
+              { icon: <Star className="h-4 w-4 text-green-400" fill="currentColor" />, title: "Fast" }
             ].map((feature) => (
               <div
                 key={feature.title}
