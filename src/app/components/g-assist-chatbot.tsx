@@ -114,10 +114,24 @@ const GAssistChatbot = () => {
       setIsTyping(false);
     }
   }, [isLoading]);
-
-  const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
+const handleSubmit = async (e: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     if (!userInput.trim()) return;
+
+    // Get the API key from environment variables
+    const apiKey = process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
+
+    if (!apiKey) {
+      const errorMsg = "API Key is missing. Please check Vercel Environment Variables.";
+      console.error(errorMsg);
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        role: "assistant",
+        content: errorMsg,
+        timestamp: new Date()
+      }]);
+      return;
+    }
 
     const newUserMessage = {
       id: Date.now().toString(),
@@ -134,13 +148,14 @@ const GAssistChatbot = () => {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || ''}`,
+          "Authorization": `Bearer ${apiKey}`,
           "HTTP-Referer": window.location.href,
           "X-Title": "G-Assist",
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-         "model": "google/gemini-2.0-flash-exp:free",
+          // CHANGED MODEL HERE: simpler and more stable free model
+          "model": "meta-llama/llama-3.2-3b-instruct:free",
           "messages": [
             ...messages.filter(m => m.role !== 'system').map(m => ({
               role: m.role,
@@ -153,6 +168,38 @@ const GAssistChatbot = () => {
           ]
         })
       });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error(`API Error ${response.status}:`, errorData);
+        // Throw specific error if 401 (Auth) or 500 (Server)
+        if (response.status === 401) throw new Error("Authentication failed. Invalid API Key.");
+        throw new Error(`API request failed with status ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      const aiResponse = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: data.choices?.[0]?.message?.content || "I'm sorry, I couldn't generate a response.",
+        timestamp: new Date()
+      };
+
+      setMessages(prev => [...prev, aiResponse]);
+    } catch (error: any) {
+      console.error("Error:", error);
+      const errorMessage = {
+        id: (Date.now() + 2).toString(),
+        role: "assistant",
+        content: `Error: ${error.message || "Something went wrong."}`,
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
       if (!response.ok) {
         const errorData = await response.text();
